@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Student Portal | Hostel Issue Tracker</title>
+
+<style>
+body {
+    margin: 0;
+    background-color: #f4f6f8;
+    font-family: Arial, sans-serif;
+}
+
+/* ---------- TOP BAR ---------- */
+.top-bar {
+    height: 60px;
+    background-color: #1f2937;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+}
+
+.title {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.student-meta {
+    text-align: center;
+    font-size: 14px;
+}
+
+.logout-btn {
+    padding: 5px 10px;
+    font-size: 12px;
+    background-color: #dc3545;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+/* ---------- NOTICE ---------- */
+.announcement {
+    margin: 20px 30px 0;
+    padding: 15px 20px;
+    background-color: #fff3cd;
+    border-left: 4px solid #ffc107;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+/* ---------- LAYOUT ---------- */
+.page-content {
+    display: flex;
+    gap: 25px;
+    padding: 25px 30px;
+}
+
+.left-panel {
+    width: 380px;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+select, textarea, input {
+    width: 100%;
+    padding: 10px;
+    margin-top: 12px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+}
+
+textarea {
+    min-height: 80px;
+}
+
+.submit-btn {
+    width: 100%;
+    margin-top: 18px;
+    padding: 10px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.message {
+    margin-top: 12px;
+    text-align: center;
+    font-weight: 600;
+}
+
+.success { color: #28a745; }
+.error { color: #dc3545; }
+
+/* ---------- RIGHT PANEL ---------- */
+.right-panel {
+    flex: 1;
+    background: white;
+    padding: 25px;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+th {
+    background-color: #f1f3f5;
+}
+
+.status-open { color: #dc3545; font-weight: 600; }
+.status-resolved { color: #28a745; font-weight: 600; }
+
+@media (max-width: 900px) {
+    .page-content {
+        flex-direction: column;
+    }
+    .left-panel {
+        width: 100%;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="top-bar">
+    <div class="title">Student Portal</div>
+
+    <div class="student-meta">
+        <div id="studentName"></div>
+        <div id="studentInfo"></div>
+    </div>
+
+    <button class="logout-btn" onclick="logout()">Logout</button>
+</div>
+
+<div class="announcement">
+    📢 <strong>Notice:</strong> Water supply maintenance from 10 AM – 2 PM today.
+</div>
+
+<div class="page-content">
+
+<!-- REPORT ISSUE -->
+<div class="left-panel">
+    <div class="card">
+        <h2>Report Hostel Issue</h2>
+
+        <select id="category" onchange="toggleCustom()">
+            <option value="">Select Category</option>
+            <option value="Electricity">Electricity</option>
+            <option value="Food">Food</option>
+            <option value="Broken Things">Broken Things</option>
+            <option value="Custom">Custom</option>
+        </select>
+
+        <input id="customCategory" placeholder="Custom category" style="display:none">
+
+        <textarea id="description" placeholder="Describe the issue..."></textarea>
+
+        <button class="submit-btn" onclick="submitIssue()">Submit Issue</button>
+        <div id="result" class="message"></div>
+    </div>
+</div>
+
+<!-- MY ISSUES -->
+<div class="right-panel">
+    <h3>My Reported Issues</h3>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Category</th>
+                <th>Priority</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody id="issuesTable"></tbody>
+    </table>
+</div>
+
+</div>
+
+<script>
+/* ---------- AUTH ---------- */
+if (localStorage.getItem("role") !== "student") {
+    window.location.href = "login.html";
+}
+
+const uid = localStorage.getItem("username");
+const hostel = localStorage.getItem("hostel");
+
+document.getElementById("studentName").innerText = uid;
+document.getElementById("studentInfo").innerText = `${hostel} | UID: ${uid}`;
+
+function toggleCustom() {
+    document.getElementById("customCategory").style.display =
+        document.getElementById("category").value === "Custom" ? "block" : "none";
+}
+
+/* ---------- SUBMIT ISSUE ---------- */
+async function submitIssue() {
+    const categoryEl = document.getElementById("category");
+    const custom = document.getElementById("customCategory");
+    const desc = document.getElementById("description").value.trim();
+    const result = document.getElementById("result");
+
+    let category = categoryEl.value;
+
+    if (!category || !desc) {
+        result.innerText = "Please fill all fields";
+        result.className = "message error";
+        return;
+    }
+
+    if (category === "Custom") category = custom.value.trim();
+
+    const res = await fetch("http://127.0.0.1:5000/create_issue", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ student_uid: uid, category, description: desc })
+    });
+
+    const data = await res.json();
+
+    if (data.issue) {
+        result.innerText = "Issue submitted successfully";
+        result.className = "message success";
+        loadMyIssues();
+    } else {
+        result.innerText = "Error submitting issue";
+        result.className = "message error";
+    }
+
+    categoryEl.value = "";
+    custom.value = "";
+    custom.style.display = "none";
+    document.getElementById("description").value = "";
+}
+
+/* ---------- LOAD PREVIOUS ISSUES ---------- */
+function loadMyIssues() {
+    fetch(`http://127.0.0.1:5000/student_issues/${uid}`)
+        .then(res => res.json())
+        .then(issues => {
+            const table = document.getElementById("issuesTable");
+            table.innerHTML = "";
+
+            if (!issues.length) {
+                table.innerHTML =
+                    `<tr><td colspan="4" style="text-align:center">No issues yet</td></tr>`;
+                return;
+            }
+
+            issues.forEach(i => {
+                table.innerHTML += `
+                    <tr>
+                        <td>${i.id}</td>
+                        <td>${i.category}</td>
+                        <td>${i.priority}</td>
+                        <td class="${i.status === "Resolved" ? "status-resolved" : "status-open"}">
+                            ${i.status}
+                        </td>
+                    </tr>
+                `;
+            });
+        });
+}
+
+function logout() {
+    localStorage.clear();
+    window.location.href = "login.html";
+}
+
+loadMyIssues();
+</script>
+
+</body>
+</html>

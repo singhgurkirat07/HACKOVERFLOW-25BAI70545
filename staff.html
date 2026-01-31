@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Staff Dashboard | Hostel Issue Tracker</title>
+
+<style>
+body {
+    margin: 0;
+    background-color: #f4f6f8;
+    font-family: Arial, sans-serif;
+}
+
+/* ---------- HEADER ---------- */
+.page-header {
+    height: 60px;
+    background-color: #1f2937;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+}
+
+.page-title {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.staff-name {
+    font-size: 14px;
+}
+
+.header-actions {
+    display: flex;
+    gap: 10px;
+}
+
+/* ---------- BUTTONS ---------- */
+.btn {
+    padding: 6px 12px;
+    font-size: 12px;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+}
+
+.add-btn {
+    background-color: #28a745;
+    color: white;
+}
+
+.logout-btn {
+    background-color: #dc3545;
+    color: white;
+}
+
+/* ---------- STATUS BUTTONS ---------- */
+.status-btn {
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 12px;
+    border: none;
+}
+
+.unresolved {
+    background-color: #dc3545;
+    color: white;
+    cursor: pointer;
+}
+
+.resolved {
+    background-color: #28a745;
+    color: white;
+    cursor: default;
+}
+
+/* ---------- CONTENT ---------- */
+.dashboard-container {
+    max-width: 1200px;
+    margin: 20px auto;
+    padding: 0 20px;
+}
+
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
+/* ---------- TABLE ---------- */
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #eee;
+    font-size: 14px;
+}
+
+th {
+    background-color: #f0f0f0;
+    text-align: left;
+}
+
+.empty {
+    text-align: center;
+    color: #666;
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="page-header">
+    <div class="page-title">Staff Dashboard</div>
+    <div class="staff-name" id="staffName"></div>
+
+    <div class="header-actions">
+        <button class="btn add-btn" onclick="openUsers()">Users</button>
+        <button class="btn add-btn" onclick="handleAdd()">Add</button>
+        <button class="btn logout-btn" onclick="logout()">Logout</button>
+    </div>
+</div>
+
+<!-- CONTENT -->
+<div class="dashboard-container">
+    <div class="card">
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Student UID</th>
+                    <th>Category</th>
+                    <th>Description</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody id="issueTable"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+/* ---------- AUTH ---------- */
+if (localStorage.getItem("role") !== "staff") {
+    window.location.href = "login.html";
+}
+
+/* ---------- STAFF INFO ---------- */
+document.getElementById("staffName").innerText =
+    localStorage.getItem("username") || "";
+
+/* ---------- NAV ---------- */
+function handleAdd() {
+    window.location.href = "add_user.html";
+}
+
+function openUsers() {
+    window.location.href = "users.html";
+}
+
+function logout() {
+    localStorage.clear();
+    window.location.href = "login.html";
+}
+
+/* ---------- LOAD ISSUES ---------- */
+function loadIssues() {
+    fetch("http://127.0.0.1:5000/issues")
+        .then(res => res.json())
+        .then(issues => {
+            const table = document.getElementById("issueTable");
+            table.innerHTML = "";
+
+            if (!issues || issues.length === 0) {
+                table.innerHTML =
+                    `<tr><td colspan="6" class="empty">No issues reported</td></tr>`;
+                return;
+            }
+
+            issues.forEach(issue => {
+                const resolved =
+                    issue.status && issue.status.toLowerCase() === "resolved";
+
+                table.innerHTML += `
+                    <tr>
+                        <td>${issue.id}</td>
+                        <td>${issue.student_uid}</td>
+                        <td>${issue.category}</td>
+                        <td>${issue.description}</td>
+                        <td>${issue.priority}</td>
+                        <td>
+                            ${
+                                resolved
+                                ? `<button class="status-btn resolved" disabled>
+                                        Resolved
+                                   </button>`
+                                : `<button class="status-btn unresolved"
+                                           onclick="resolveIssue(${issue.id})">
+                                        Unresolved
+                                   </button>`
+                            }
+                        </td>
+                    </tr>
+                `;
+            });
+        })
+        .catch(() => alert("Failed to load issues"));
+}
+
+/* ---------- RESOLVE ISSUE ---------- */
+function resolveIssue(issueId) {
+    if (!confirm("Mark this issue as resolved?")) return;
+
+    fetch(`http://127.0.0.1:5000/resolve_issue/${issueId}`, {
+        method: "PUT"
+    })
+    .then(res => res.json())
+    .then(() => {
+        loadIssues(); // reload from DB so state is guaranteed correct
+    })
+    .catch(() => alert("Server error"));
+}
+
+/* ---------- INIT ---------- */
+loadIssues();
+</script>
+
+</body>
+</html>

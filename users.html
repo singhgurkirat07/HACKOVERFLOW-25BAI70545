@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Users | Hostel System</title>
+
+<style>
+/* ---------- BASE ---------- */
+body {
+    margin: 0;
+    background-color: #f4f6f8;
+    font-family: Arial, sans-serif;
+}
+
+/* ---------- HEADER ---------- */
+.page-header {
+    height: 60px;
+    background-color: #1f2937;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+}
+
+.header-left {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.header-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+/* ---------- INPUTS & BUTTONS ---------- */
+.search-input {
+    padding: 6px 10px;
+    font-size: 13px;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+}
+
+.btn {
+    padding: 6px 12px;
+    font-size: 13px;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+}
+
+.filter-btn {
+    background-color: #007bff;
+    color: white;
+}
+
+.back-btn {
+    background-color: #6c757d;
+    color: white;
+}
+
+/* ---------- CONTENT ---------- */
+.container {
+    max-width: 1000px;
+    margin: 20px auto;
+    background: white;
+    padding: 20px;
+    border-radius: 6px;
+}
+
+/* ---------- TABLE ---------- */
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #eee;
+    font-size: 14px;
+}
+
+th {
+    background-color: #f0f0f0;
+    text-align: left;
+}
+
+.empty {
+    text-align: center;
+    color: #666;
+}
+
+/* ---------- STATUS BUTTON ---------- */
+.status-btn {
+    padding: 4px 10px;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+    font-size: 12px;
+}
+
+.active {
+    background-color: #28a745;
+    color: white;
+}
+
+.inactive {
+    background-color: #dc3545;
+    color: white;
+}
+
+/* ---------- FILTER DIALOG ---------- */
+#filterDialog {
+    display: none;
+    position: fixed;
+    top: 30%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: white;
+    padding: 20px;
+    border-radius: 6px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+}
+</style>
+</head>
+
+<body>
+
+<!-- HEADER -->
+<div class="page-header">
+    <div class="header-left">Users</div>
+
+    <div class="header-actions">
+        <input
+            type="text"
+            id="searchName"
+            class="search-input"
+            placeholder="Search by name"
+            oninput="loadUsers()"
+        >
+        <button class="btn filter-btn" onclick="openFilter()">Filter</button>
+        <button class="btn back-btn" onclick="goBack()">Back</button>
+    </div>
+</div>
+
+<!-- CONTENT -->
+<div class="container">
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Hostel</th>
+                <th>Role</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody id="userTable"></tbody>
+    </table>
+</div>
+
+<!-- FILTER DIALOG -->
+<div id="filterDialog">
+    <label>Role</label><br>
+    <select id="filterRole">
+        <option value="">All</option>
+        <option value="student">Student</option>
+        <option value="staff">Staff</option>
+    </select>
+
+    <br><br>
+
+    <label>Hostel</label><br>
+    <select id="filterHostel">
+        <option value="">All</option>
+        <option value="A">Hostel A</option>
+        <option value="B">Hostel B</option>
+        <option value="C">Hostel C</option>
+    </select>
+
+    <br><br>
+    <button class="btn filter-btn" onclick="applyFilter()">Apply</button>
+</div>
+
+<script>
+/* ---------- NAV ---------- */
+function goBack() {
+    window.location.href = "staff.html";
+}
+
+function openFilter() {
+    document.getElementById("filterDialog").style.display = "block";
+}
+
+function applyFilter() {
+    document.getElementById("filterDialog").style.display = "none";
+    loadUsers();
+}
+
+/* ---------- LOAD USERS ---------- */
+function loadUsers() {
+    const role = document.getElementById("filterRole").value;
+    const hostel = document.getElementById("filterHostel").value;
+    const name = document.getElementById("searchName").value.trim();
+
+    let url = "http://127.0.0.1:5000/users?";
+    if (role) url += `role=${role}&`;
+    if (hostel) url += `hostel=${hostel}&`;
+    if (name) url += `name=${encodeURIComponent(name)}`;
+
+    fetch(url)
+        .then(res => res.json())
+        .then(users => {
+            const table = document.getElementById("userTable");
+            table.innerHTML = "";
+
+            if (!users.length) {
+                table.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="empty">No users found</td>
+                    </tr>
+                `;
+                return;
+            }
+
+            users.forEach(u => {
+                const isActive =
+                    u.role === "staff"
+                        ? u.status === "WORKING"
+                        : u.status === "IN";
+
+                table.innerHTML += `
+                    <tr>
+                        <td>${u.name}</td>
+                        <td>${u.hostel}</td>
+                        <td>${u.role}</td>
+                        <td>
+                            <button
+                                class="status-btn ${isActive ? "active" : "inactive"}"
+                                onclick="toggleStatus('${u.uid}')"
+                            >
+                                ${
+                                    u.role === "staff"
+                                        ? (isActive ? "Working" : "Out")
+                                        : (isActive ? "In" : "Out")
+                                }
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            });
+        })
+        .catch(() => {
+            alert("Failed to load users");
+        });
+}
+
+/* ---------- TOGGLE STATUS ---------- */
+function toggleStatus(uid) {
+    fetch(`http://127.0.0.1:5000/toggle_status/${uid}`, {
+        method: "PUT"
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.error) {
+            alert(data.error);
+        } else {
+            loadUsers();
+        }
+    })
+    .catch(() => {
+        alert("Server error");
+    });
+}
+
+loadUsers();
+</script>
+
+</body>
+</html>

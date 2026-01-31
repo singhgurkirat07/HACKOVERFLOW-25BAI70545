@@ -1,0 +1,198 @@
+/* =========================================================
+   GLOBAL RESET & BASE
+   ========================================================= */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+
+    /* Hostel background image */
+    background-image: url("https://cache.careers360.mobi/media/colleges/reviews/2020/5/30/122650/IMG_20191026_214201_6.jpg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+
+    position: relative;
+}
+
+/* Light overlay for readability */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.2);
+    z-index: -1;
+}
+
+/* =========================================================
+   COMMON LAYOUT ELEMENTS
+   ========================================================= */
+
+.page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 15px 25px;
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.page-title {
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.center-text {
+    text-align: center;
+    flex: 1;
+    font-weight: 600;
+}
+
+.student-name {
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.student-info {
+    font-size: 13px;
+    color: #555;
+}
+
+/* =========================================================
+   BUTTONS
+   ========================================================= */
+
+button {
+    padding: 8px 14px;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+button:hover {
+    opacity: 0.9;
+}
+
+.btn-danger {
+    background-color: #dc3545;
+    color: white;
+}
+
+.btn-primary {
+    background-color: #007bff;
+    color: white;
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* =========================================================
+   CARD / CONTAINER STYLES
+   ========================================================= */
+
+.card,
+.container,
+.login-box {
+    background: white;
+    border-radius: 8px;
+    padding: 25px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    position: relative;
+    z-index: 1;
+}
+
+/* Centering helpers */
+.center-page {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+/* =========================================================
+   FORMS
+   ========================================================= */
+
+input,
+select,
+textarea {
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+    border-radius: 4px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+}
+
+textarea {
+    resize: vertical;
+    min-height: 80px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    outline: none;
+    border-color: #007bff;
+}
+
+/* =========================================================
+   TABLES (STAFF DASHBOARD)
+   ========================================================= */
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #eaeaea;
+    font-size: 14px;
+    text-align: left;
+}
+
+th {
+    background-color: #f1f1f1;
+    font-weight: bold;
+}
+
+.empty,
+.loading {
+    text-align: center;
+    color: #666;
+    font-style: italic;
+}
+
+/* =========================================================
+   MESSAGES
+   ========================================================= */
+
+.error {
+    color: #d9534f;
+    font-size: 13px;
+    text-align: center;
+    margin-top: 10px;
+}
+
+.success {
+    color: #28a745;
+    font-size: 13px;
+    text-align: center;
+    margin-top: 10px;
+}
