@@ -227,5 +227,4 @@ Notifications
 Pagination for large datasets
 
 
-## 📁 Project Structure
 
